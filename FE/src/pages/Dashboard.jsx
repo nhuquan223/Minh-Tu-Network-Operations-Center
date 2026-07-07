@@ -1,49 +1,49 @@
+import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/axios';
 import { 
   Activity, 
   Ticket, 
   CheckCircle2, 
+  CheckCircle,
   AlertTriangle, 
   ArrowRight,
-  Plus
+  Plus,
+  Clock
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const [stats, setStats] = useState({
+    totalRevenue: 0,
+    totalTransactions: 0,
+    network: { avgBandwidth: 0, avgLatency: 0, avgPacketLoss: 0 },
+    activeAlerts: 0,
+    openTickets: 0,
+    lists: { recentTransactions: [], recentTickets: [], recentAlerts: [] }
+  });
+  const [loading, setLoading] = useState(true);
 
-  const metrics = [
-    { 
-      label: 'Băng thông hệ thống', 
-      value: '420 Gbps', 
-      icon: <Activity size={22} />, 
-      color: 'var(--accent-color)' 
-    },
-    { 
-      label: 'Sự cố đang xử lý', 
-      value: '5 Tickets', 
-      icon: <Ticket size={22} />, 
-      color: 'var(--info)' 
-    },
-    { 
-      label: 'Hệ thống trực tuyến', 
-      value: '99.9%', 
-      icon: <CheckCircle2 size={22} />, 
-      color: 'var(--success)' 
-    },
-    { 
-      label: 'Cảnh báo mức cao', 
-      value: '2 Alerts', 
-      icon: <AlertTriangle size={22} />, 
-      color: 'var(--error)' 
-    },
-  ];
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const res = await apiClient.get('/dashboard/stats');
+        if (res.data.success) {
+          setStats(res.data.stats);
+        }
+      } catch (err) {
+        console.error('Lỗi khi tải dữ liệu Dashboard:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStats();
+  }, []);
 
-  const recentTickets = [
-    { id: 1, type: 'Network', title: 'Mất kết nối khu vực Quận 1', date: '03/07/2026', status: 'Pending', severity: 'High' },
-    { id: 2, type: 'Hardware', title: 'Thay thế Router Core R2', date: '02/07/2026', status: 'Approved', severity: 'Medium' },
-    { id: 3, type: 'Service', title: 'Khách hàng VIP báo chập chờn', date: '01/07/2026', status: 'Approved', severity: 'Low' },
-  ];
+  if (loading) {
+    return <div style={{padding: '2rem'}}>Đang tải dữ liệu thời gian thực...</div>;
+  }
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -86,17 +86,45 @@ export default function Dashboard() {
 
       {/* Metrics Cards Grid */}
       <div className="metrics-grid">
-        {metrics.map((metric, index) => (
-          <div className="card metric-card" key={index}>
-            <div className="metric-icon-wrapper" style={{ color: metric.color, backgroundColor: `${metric.color}15` }}>
-              {metric.icon}
-            </div>
-            <div className="metric-info">
-              <span className="metric-label">{metric.label}</span>
-              <span className="metric-value">{metric.value}</span>
-            </div>
+        <div className="stat-card">
+          <div className="stat-icon-wrapper blue">
+            <Activity size={24} className="stat-icon" />
           </div>
-        ))}
+          <div className="stat-details">
+            <h3>Tổng doanh thu (tháng)</h3>
+            <p className="stat-value">{stats.totalRevenue.toLocaleString()} VNĐ</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper green">
+            <CheckCircle size={24} className="stat-icon" />
+          </div>
+          <div className="stat-details">
+            <h3>Độ trễ trung bình mạng</h3>
+            <p className="stat-value">{stats.network.avgLatency}ms</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper red">
+            <AlertTriangle size={24} className="stat-icon" />
+          </div>
+          <div className="stat-details">
+            <h3>Cảnh báo Active</h3>
+            <p className="stat-value">{stats.activeAlerts}</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper orange">
+            <Clock size={24} className="stat-icon" />
+          </div>
+          <div className="stat-details">
+            <h3>Tickets đang mở</h3>
+            <p className="stat-value">{stats.openTickets}</p>
+          </div>
+        </div>
       </div>
 
       {/* Grid for charts & lists */}
@@ -175,11 +203,11 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {recentTickets.map((ticket) => (
+              {stats.lists.recentTickets.map((ticket) => (
                 <tr key={ticket.id}>
-                  <td><strong style={{ fontWeight: 600 }}>{ticket.type}</strong></td>
-                  <td>{ticket.title}</td>
-                  <td>{ticket.date}</td>
+                  <td><strong style={{ fontWeight: 600 }}>{ticket.issueType}</strong></td>
+                  <td>{ticket.customerName}</td>
+                  <td>{new Date(ticket.createdAt).toLocaleDateString()}</td>
                   <td>{getStatusBadge(ticket.status)}</td>
                   <td style={{ textAlign: 'right' }}>
                     <Link to="/tickets" className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.8rem' }}>

@@ -15,6 +15,7 @@ const ticketRoutes = require('./routes/tickets');
 const alertRoutes = require('./routes/alerts');
 const analyticsRoutes = require('./routes/analytics');
 const dashboardRoutes = require('./routes/dashboard');
+const networkRoutes = require('./routes/network');
 const errorHandler = require('./middleware/error');
 const { startScheduler } = require('./services/alertScheduler');
 
@@ -53,6 +54,7 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/network', networkRoutes);
 
 // Health check endpoint
 app.get('/', (req, res) => {

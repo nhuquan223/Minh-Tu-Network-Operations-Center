@@ -1,4 +1,5 @@
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 import { 
   Bell, 
   Moon, 
@@ -12,11 +13,11 @@ import { useState } from 'react';
 
 export default function Settings() {
   const { theme, toggleTheme } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
   
   // local toggle state
   const [notifyApprove, setNotifyApprove] = useState(true);
   const [notifyFeedback, setNotifyFeedback] = useState(true);
-  const [language, setLanguage] = useState('vi');
 
   const handleDownloadGuides = () => {
     alert('Bắt đầu tải xuống tài liệu: Huong_dan_khac_phuc_su_co_NOC.pdf (giả lập)');
@@ -44,8 +45,8 @@ export default function Settings() {
   return (
     <div className="page-container animate-fade-in">
       <div style={{ marginBottom: '30px' }}>
-        <h2 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Cấu Hình Hệ Thống</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Tùy chỉnh thông báo, giao diện và quản lý dữ liệu giám sát của bạn.</p>
+        <h2 style={{ fontSize: '1.75rem', fontWeight: 700 }}>{t('settings.title')}</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>{t('settings.subtitle')}</p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1.2fr', gap: '24px' }} className="grid-responsive">
@@ -55,7 +56,7 @@ export default function Settings() {
           {/* Interface Card */}
           <div className="card">
             <div className="card-header">
-              <h3 className="card-title">Giao Diện & Ngôn Ngữ</h3>
+              <h3 className="card-title">{t('settings.ui_lang')}</h3>
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -64,14 +65,14 @@ export default function Settings() {
                 <div>
                   <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {theme === 'light' ? <Sun size={18} /> : <Moon size={18} />}
-                    <span>Chế độ giao diện (Theme)</span>
+                    <span>{t('settings.theme')}</span>
                   </h4>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Thay đổi giữa chế độ sáng (light) và tối (dark).
+                    {t('settings.theme_desc')}
                   </p>
                 </div>
                 <button className="btn btn-secondary" onClick={toggleTheme} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
-                  {theme === 'light' ? 'Bật chế độ Tối' : 'Bật chế độ Sáng'}
+                  {theme === 'light' ? t('settings.theme_dark') : t('settings.theme_light')}
                 </button>
               </div>
 
@@ -82,10 +83,10 @@ export default function Settings() {
                 <div>
                   <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Globe size={18} />
-                    <span>Ngôn ngữ hiển thị</span>
+                    <span>{t('settings.lang')}</span>
                   </h4>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Ngôn ngữ hiển thị chính trên bảng điều khiển NOC.
+                    {t('settings.lang_desc')}
                   </p>
                 </div>
                 <select 
@@ -104,7 +105,7 @@ export default function Settings() {
           {/* Notifications Card */}
           <div className="card">
             <div className="card-header">
-              <h3 className="card-title">Cài Đặt Thông Báo & Cảnh Báo</h3>
+              <h3 className="card-title">{t('settings.notif')}</h3>
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -114,10 +115,10 @@ export default function Settings() {
                 <div>
                   <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Bell size={18} />
-                    <span>Cảnh báo hệ thống (SMS/Email)</span>
+                    <span>{t('settings.notif_system')}</span>
                   </h4>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Gửi email/SMS ngay khi có sự cố khẩn cấp mức High/Critical.
+                    {t('settings.notif_system_desc')}
                   </p>
                 </div>
                 <input 
@@ -135,10 +136,10 @@ export default function Settings() {
                 <div>
                   <h4 style={{ fontWeight: 600, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ShieldAlert size={18} />
-                    <span>Cảnh báo bảo mật hệ thống</span>
+                    <span>{t('settings.notif_sec')}</span>
                   </h4>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    Thông báo ứng dụng khi phát hiện lưu lượng mạng bất thường hoặc DDoS.
+                    {t('settings.notif_sec_desc')}
                   </p>
                 </div>
                 <input 
@@ -156,12 +157,12 @@ export default function Settings() {
         <div>
           <div className="card">
             <div className="card-header">
-              <h3 className="card-title">Tài Nguyên & Tải Về</h3>
+              <h3 className="card-title">{t('settings.resources')}</h3>
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Tải xuống sổ tay vận hành mạng NOC và các hướng dẫn xử lý sự cố.
+                {t('settings.resources_desc')}
               </p>
               
               <button className="btn btn-secondary" onClick={handleDownloadGuides} style={{ width: '100%', justifyContent: 'flex-start' }}>
@@ -172,12 +173,12 @@ export default function Settings() {
               <div style={{ borderTop: '1px solid var(--border-color)', margin: '10px 0' }}></div>
               
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Xuất log dữ liệu sự cố và lịch sử truy cập hệ thống để làm báo cáo cuối kỳ.
+                {t('settings.export_desc')}
               </p>
 
               <button className="btn btn-outline" onClick={handleExportData} style={{ width: '100%', justifyContent: 'flex-start' }}>
                 <FileJson size={16} />
-                <span>Xuất dữ liệu NOC (JSON)</span>
+                <span>{t('settings.export_btn')}</span>
               </button>
             </div>
           </div>

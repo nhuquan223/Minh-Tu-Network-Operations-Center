@@ -8,9 +8,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e) => {
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(email, password);
+    setError('');
+    const result = await login(email, password);
+    if (result && !result.success) {
+      setError(result.message);
+    }
   };
 
   return (
@@ -44,6 +50,7 @@ export default function Login() {
           </div>
 
           <form onSubmit={handleSubmit} className="login-form">
+            {error && <div style={{color: 'red', fontSize: '0.85rem', marginBottom: '10px'}}>{error}</div>}
             <div className="form-group-login">
               <label>Email Address</label>
               <div className="input-with-icon">

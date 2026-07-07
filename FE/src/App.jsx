@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
@@ -8,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Tickets from './pages/Tickets';
 import Network from './pages/Network';
 import Settings from './pages/Settings';
+import Users from './pages/Users';
 import Login from './pages/Login';
 import { useAuth } from './context/AuthContext';
 import './styles/global.css';
@@ -48,6 +50,7 @@ function AnimatedRoutes() {
         <Route path="/" element={<RouteTransition><Dashboard /></RouteTransition>} />
         <Route path="/tickets" element={<RouteTransition><Tickets /></RouteTransition>} />
         <Route path="/network" element={<RouteTransition><Network /></RouteTransition>} />
+        <Route path="/users" element={<RouteTransition><Users /></RouteTransition>} />
         <Route path="/settings" element={<RouteTransition><Settings /></RouteTransition>} />
         <Route path="*" element={<RouteTransition><Dashboard /></RouteTransition>} />
       </Routes>
@@ -77,15 +80,9 @@ function AppContent() {
 
   return (
     <div className="app-container">
-      {/* Navigation Sidebar */}
       <Sidebar />
-
-      {/* Main Panel Content Area */}
       <div className="main-content">
-        {/* Top Header Navbar */}
         <Navbar />
-
-        {/* Dynamic Route Content */}
         <AnimatedRoutes />
       </div>
     </div>
@@ -95,11 +92,13 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <Router>
-          <AppContent />
-        </Router>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Router>
+            <AppContent />
+          </Router>
+        </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }

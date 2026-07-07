@@ -111,6 +111,14 @@ router.post('/login', async (req, res, next) => {
       });
     }
 
+    // Check if account is locked
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.'
+      });
+    }
+
     // Match password hash
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {

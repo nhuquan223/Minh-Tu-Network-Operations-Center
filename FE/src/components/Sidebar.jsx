@@ -1,22 +1,26 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { 
   LayoutDashboard, 
   Ticket, 
   Activity, 
   Settings, 
   LogOut, 
-  Network 
+  Network,
+  Users
 } from 'lucide-react';
 
 export default function Sidebar() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
 
   const menuItems = [
-    { name: 'Tổng quan NOC', path: '/', icon: <LayoutDashboard size={20} /> },
-    { name: 'Yêu cầu hỗ trợ', path: '/tickets', icon: <Ticket size={20} /> },
-    { name: 'Giám sát mạng', path: '/network', icon: <Activity size={20} /> },
-    { name: 'Cài đặt', path: '/settings', icon: <Settings size={20} /> },
+    { name: t('nav.dashboard'), path: '/', icon: <LayoutDashboard size={20} /> },
+    { name: t('nav.tickets'), path: '/tickets', icon: <Ticket size={20} /> },
+    { name: t('nav.network'), path: '/network', icon: <Activity size={20} /> },
+    ...(user?.role === 'Admin' ? [{ name: t('nav.users'), path: '/users', icon: <Users size={20} /> }] : []),
+    { name: t('nav.settings'), path: '/settings', icon: <Settings size={20} /> },
   ];
 
   return (
@@ -52,7 +56,12 @@ export default function Sidebar() {
       {/* User Footer Profile */}
       {user && (
         <div className="sidebar-footer">
-          <img src={user.avatar} alt="User Avatar" className="sidebar-avatar" />
+          <img 
+            src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=0f4c81&color=fff`} 
+            alt="User Avatar" 
+            className="sidebar-avatar" 
+            onError={(e) => { e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=0f4c81&color=fff` }}
+          />
           <div className="sidebar-user-info">
             <h4 className="sidebar-username">{user.name}</h4>
             <span className="sidebar-userrole">{user.role}</span>

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import apiClient from '../api/axios';
 import { 
   Activity, 
   Server, 
@@ -11,35 +12,60 @@ import {
 } from 'lucide-react';
 
 export default function Network() {
-  const [nodes, setNodes] = useState([
-    { id: 'N1', name: 'Core Router Quận 1', type: 'Router', status: 'Online', uptime: '99.9%', latency: '2ms', load: '45%' },
-    { id: 'N2', name: 'OLT Trung Tâm', type: 'Switch', status: 'Online', uptime: '99.9%', latency: '5ms', load: '68%' },
-    { id: 'N3', name: 'Node Phân Phối Nam', type: 'Gateway', status: 'Warning', uptime: '98.5%', latency: '150ms', load: '92%' },
-    { id: 'N4', name: 'Edge Router Khu Công Nghệ', type: 'Router', status: 'Offline', uptime: '85.2%', latency: 'N/A', load: '0%' },
-    { id: 'N5', name: 'Load Balancer Chính', type: 'Server', status: 'Online', uptime: '99.99%', latency: '1ms', load: '30%' },
-  ]);
-
+  const [nodes, setNodes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({ online: 0, warning: 0, offline: 0 });
   const [searchTerm, setSearchTerm] = useState('');
+
+  const fetchNodes = async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/network/nodes');
+      if (res.data.success) {
+        setNodes(res.data.nodes);
+        
+        let online = 0, warning = 0, offline = 0;
+        res.data.nodes.forEach(n => {
+          if (n.status === 'Normal') online++;
+          else if (n.status === 'Congested') warning++;
+          else if (n.status === 'Down') offline++;
+        });
+        setStats({ online, warning, offline });
+      }
+    } catch (err) {
+      console.error('Failed to fetch nodes', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchNodes();
+  }, []);
 
   const getStatusColor = (status) => {
     switch(status) {
-      case 'Online': return 'var(--success)';
-      case 'Warning': return 'var(--warning)';
-      case 'Offline': return 'var(--error)';
+      case 'Normal': return 'var(--success)';
+      case 'Congested': return 'var(--warning)';
+      case 'Down': return 'var(--error)';
       default: return 'var(--text-secondary)';
     }
   };
 
   const getStatusIcon = (status) => {
     switch(status) {
-      case 'Online': return <CheckCircle size={16} />;
-      case 'Warning': return <AlertTriangle size={16} />;
-      case 'Offline': return <AlertTriangle size={16} />;
+      case 'Normal': return <CheckCircle size={16} />;
+      case 'Congested': return <AlertTriangle size={16} />;
+      case 'Down': return <AlertTriangle size={16} />;
       default: return <Activity size={16} />;
     }
   };
 
-  const filteredNodes = nodes.filter(n => n.name.toLowerCase().includes(searchTerm.toLowerCase()) || n.type.toLowerCase().includes(searchTerm.toLowerCase()));
+  const filteredNodes = nodes?.filter(n => n.name?.toLowerCase().includes(searchTerm.toLowerCase())) || [];
+
+  if (loading && nodes.length === 0) {
+    return <div style={{padding: '2rem'}}>Đang tải dữ liệu mạng lưới...</div>;
+  }
 
   return (
     <div className="page-container animate-fade-in">
@@ -49,8 +75,8 @@ export default function Network() {
           <h2 style={{ fontSize: '1.75rem', fontWeight: 700 }}>Giám Sát Hạ Tầng Mạng</h2>
           <p style={{ color: 'var(--text-secondary)' }}>Theo dõi trạng thái thời gian thực của các node mạng và thiết bị.</p>
         </div>
-        <button className="btn btn-secondary">
-          <RefreshCw size={18} />
+        <button className="btn btn-secondary" onClick={fetchNodes}>
+          <RefreshCw size={18} className={loading ? 'spinning' : ''} />
           <span>Làm mới dữ liệu</span>
         </button>
       </div>
@@ -63,7 +89,7 @@ export default function Network() {
           </div>
           <div className="metric-info">
             <span className="metric-label">Node Đang Hoạt Động</span>
-            <span className="metric-value">1,245</span>
+            <span className="metric-value">{stats.online}</span>
           </div>
         </div>
         <div className="card metric-card" style={{ marginBottom: 0 }}>
@@ -72,7 +98,7 @@ export default function Network() {
           </div>
           <div className="metric-info">
             <span className="metric-label">Đang Bị Nghẽn Cổ Chai</span>
-            <span className="metric-value">12</span>
+            <span className="metric-value">{stats.warning}</span>
           </div>
         </div>
         <div className="card metric-card" style={{ marginBottom: 0 }}>
@@ -81,7 +107,7 @@ export default function Network() {
           </div>
           <div className="metric-info">
             <span className="metric-label">Mất Kết Nối (Offline)</span>
-            <span className="metric-value">3</span>
+            <span className="metric-value">{stats.offline}</span>
           </div>
         </div>
       </div>
@@ -122,23 +148,26 @@ export default function Network() {
                 </tr>
               </thead>
               <tbody>
-                {filteredNodes.map((node) => (
+                {filteredNodes.map((node) => {
+                  const loadPercent = Math.min((node.bandwidth / 1000) * 100, 100).toFixed(0);
+                  const isOffline = node.status === 'Down';
+                  return (
                   <tr key={node.id}>
                     <td><strong style={{ fontWeight: 600 }}>{node.id}</strong></td>
-                    <td style={{ fontWeight: 500 }}>{node.name}</td>
-                    <td>{node.type}</td>
+                    <td style={{ fontWeight: 500 }}>{node.name} ({node.location})</td>
+                    <td>Node Mạng</td>
                     <td style={{ textAlign: 'center' }}>
                       <div style={{ width: '100%', backgroundColor: 'var(--bg-primary)', height: '6px', borderRadius: '3px', overflow: 'hidden' }}>
                         <div style={{ 
                           height: '100%', 
-                          width: node.load, 
-                          backgroundColor: parseInt(node.load) > 85 ? 'var(--error)' : 'var(--accent-color)'
+                          width: `${isOffline ? 0 : loadPercent}%`, 
+                          backgroundColor: parseInt(loadPercent) > 85 ? 'var(--error)' : 'var(--accent-color)'
                         }}></div>
                       </div>
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{node.load}</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{isOffline ? '0%' : `${loadPercent}%`}</span>
                     </td>
-                    <td style={{ textAlign: 'center', fontWeight: 600, color: node.latency === 'N/A' ? 'var(--text-secondary)' : (parseInt(node.latency) > 100 ? 'var(--error)' : 'var(--text-primary)') }}>
-                      {node.latency}
+                    <td style={{ textAlign: 'center', fontWeight: 600, color: isOffline ? 'var(--text-secondary)' : (parseInt(node.latency) > 100 ? 'var(--error)' : 'var(--text-primary)') }}>
+                      {isOffline ? 'N/A' : `${node.latency}ms`}
                     </td>
                     <td>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem', fontWeight: 600, color: getStatusColor(node.status) }}>
@@ -150,7 +179,8 @@ export default function Network() {
                       <button className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: '0.75rem' }}>Ping Test</button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

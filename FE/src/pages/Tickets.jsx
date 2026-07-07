@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import apiClient from '../api/axios';
 import { 
   Plus, 
   Search, 
@@ -12,21 +13,36 @@ import {
 } from 'lucide-react';
 
 export default function Tickets() {
-  const [tickets, setTickets] = useState([
-    { id: 1, type: 'Network', title: 'Mất kết nối khu vực Quận 1', date: '03/07/2026', priority: 'High', status: 'Pending', desc: 'Node C1-Q1 không phản hồi ping từ 08:00 AM. Cần cử kỹ thuật viên kiểm tra hạ tầng vật lý.' },
-    { id: 2, type: 'Hardware', title: 'Thay thế Router Core R2', date: '02/07/2026', priority: 'Medium', status: 'Approved', desc: 'Router R2 có dấu hiệu quá nhiệt, CPU thường xuyên ở mức 95%. Lên lịch thay thế vào bảo trì đêm.' },
-    { id: 3, type: 'Service', title: 'Khách hàng VIP báo chập chờn', date: '01/07/2026', priority: 'High', status: 'Approved', desc: 'Công ty ABC báo đường truyền leased-line lúc có lúc không. Đã reset port và đang theo dõi.' },
-    { id: 4, type: 'Software', title: 'Cập nhật Firmware OLT', date: '30/06/2026', priority: 'Low', status: 'Approved', desc: 'Thực hiện nâng cấp firmware cho toàn bộ thiết bị OLT khu vực Nam để vá lỗi bảo mật.' },
-  ]);
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
+  // Fetch Tickets on Mount
+  const fetchTickets = async () => {
+    try {
+      const res = await apiClient.get('/tickets');
+      if (res.data.success) {
+        setTickets(res.data.tickets);
+      }
+    } catch (error) {
+      console.error('Failed to fetch tickets:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTickets();
+  }, []);
+
   // Form State
   const [formData, setFormData] = useState({
     type: 'Network',
     title: '',
+    customerName: '',
     priority: 'Medium',
     desc: '',
   });
@@ -36,36 +52,36 @@ export default function Tickets() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.title || !formData.desc) {
-      alert('Vui lòng điền đầy đủ tiêu đề và nội dung sự cố.');
+    if (!formData.title || !formData.desc || !formData.customerName) {
+      alert('Vui lòng điền đầy đủ tên khách hàng, tiêu đề và nội dung sự cố.');
       return;
     }
 
-    const today = new Date();
-    const formattedDate = today.toLocaleDateString('vi-VN');
+    try {
+      const res = await apiClient.post('/tickets', {
+        customerName: formData.customerName,
+        issueType: formData.type,
+        severity: formData.priority,
+        description: `[${formData.title}] - ${formData.desc}`
+      });
 
-    const newTicket = {
-      id: Date.now(),
-      type: formData.type,
-      title: formData.title,
-      date: formattedDate,
-      priority: formData.priority,
-      status: 'Pending',
-      desc: formData.desc,
-    };
-
-    setTickets([newTicket, ...tickets]);
-    setIsModalOpen(false);
-    
-    // Reset form
-    setFormData({
-      type: 'Network',
-      title: '',
-      priority: 'Medium',
-      desc: '',
-    });
+      if (res.data.success) {
+        fetchTickets(); // Refresh list
+        setIsModalOpen(false);
+        setFormData({
+          type: 'Network',
+          title: '',
+          customerName: '',
+          priority: 'Medium',
+          desc: '',
+        });
+      }
+    } catch (error) {
+      console.error('Failed to create ticket', error);
+      alert('Lỗi khi tạo ticket: ' + (error.response?.data?.message || error.message));
+    }
   };
 
   const getStatusBadge = (status) => {
@@ -91,11 +107,16 @@ export default function Tickets() {
   };
 
   const filteredTickets = tickets.filter((ticket) => {
-    const matchesSearch = ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                          ticket.desc.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = ticket.description?.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                          ticket.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          ticket.ticketCode?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'All' || ticket.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  if (loading) {
+    return <div style={{padding: '2rem'}}>Đang tải dữ liệu...</div>;
+  }
 
   return (
     <div className="page-container animate-fade-in">
@@ -170,25 +191,25 @@ export default function Tickets() {
                       fontWeight: 700,
                       fontSize: '0.9rem'
                     }}>
-                      {ticket.type}
+                      {ticket.issueType}
                     </div>
                   </td>
                   <td>
-                    <h4 style={{ fontWeight: 600, fontSize: '0.975rem', marginBottom: '4px' }}>{ticket.title}</h4>
+                    <h4 style={{ fontWeight: 600, fontSize: '0.975rem', marginBottom: '4px' }}>{ticket.customerName} - {ticket.ticketCode}</h4>
                     <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', maxLine: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {ticket.desc}
+                      {ticket.description}
                     </p>
                   </td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
                       <Calendar size={14} />
-                      {ticket.date}
+                      {new Date(ticket.createdAt).toLocaleDateString('vi-VN')}
                     </div>
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.875rem', fontWeight: 600 }}>
-                      <AlertCircle size={14} style={{ color: getPriorityColor(ticket.priority) }} />
-                      <span style={{ color: getPriorityColor(ticket.priority) }}>{ticket.priority}</span>
+                      <AlertCircle size={14} style={{ color: getPriorityColor(ticket.severity) }} />
+                      <span style={{ color: getPriorityColor(ticket.severity) }}>{ticket.severity}</span>
                     </div>
                   </td>
                   <td>{getStatusBadge(ticket.status)}</td>
@@ -196,7 +217,7 @@ export default function Tickets() {
                     <button 
                       className="btn btn-secondary" 
                       style={{ padding: '6px 12px', fontSize: '0.8rem' }}
-                      onClick={() => alert(`CHI TIẾT YÊU CẦU HỖ TRỢ:\n\nTiêu đề: ${ticket.title}\nMức độ ưu tiên: ${ticket.priority}\nChi tiết sự cố: ${ticket.desc}`)}
+                      onClick={() => alert(`CHI TIẾT YÊU CẦU HỖ TRỢ:\n\nMã: ${ticket.ticketCode}\nKhách hàng: ${ticket.customerName}\nMức độ ưu tiên: ${ticket.severity}\nChi tiết sự cố: ${ticket.description}`)}
                     >
                       Chi tiết
                     </button>
@@ -243,6 +264,20 @@ export default function Tickets() {
                     <option value="Software">Software (Phần mềm)</option>
                     <option value="Service">Service (Dịch vụ KH)</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="form-grid">
+                <div className="form-group">
+                  <label className="form-label">Tên Khách Hàng / Node Mạng</label>
+                  <input 
+                    type="text" 
+                    className="form-control" 
+                    placeholder="VD: Cty ABC, Node Q1..." 
+                    name="customerName"
+                    value={formData.customerName}
+                    onChange={handleInputChange}
+                  />
                 </div>
 
                 <div className="form-group">
