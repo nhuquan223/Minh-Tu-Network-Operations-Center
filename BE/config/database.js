@@ -40,7 +40,15 @@ if (dialect === 'sqlite') {
         min: 2,
         acquire: 30000,
         idle: 10000
-      }
+      },
+      ...(process.env.DB_SSL === 'true' && {
+        dialectOptions: {
+          ssl: {
+            require: true,
+            rejectUnauthorized: false
+          }
+        }
+      })
     }
   );
   console.log(`[Database] Initialized enterprise database using dialect: ${dialect}`);
