@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create an Axios instance
 const apiClient = axios.create({
-  baseURL: 'http://localhost:5001/api',
+  baseURL: 'https://minh-tu-network-operations-center.onrender.com/api',
   headers: {
     'Content-Type': 'application/json',
   },
