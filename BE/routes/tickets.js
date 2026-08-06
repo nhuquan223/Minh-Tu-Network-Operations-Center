@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { Ticket, User } = require('../models');
+const { Ticket, User, AuditLog } = require('../models');
 const { protect, authorize } = require('../middleware/auth');
+const { syncToJira, syncToServiceNow } = require('../services/ticketingIntegration');
 
 /**
  * @route   GET /api/tickets
@@ -76,6 +77,19 @@ router.post('/', protect, async (req, res, next) => {
       assignedStaffId: assignedStaffId || null
     });
 
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'CREATE',
+      resourceName: 'Ticket',
+      resourceId: ticket.id.toString(),
+      details: `Tạo phiếu hỗ trợ mới: ${ticketCode}`
+    });
+
+    // Mock External Sync
+    await syncToJira(ticket);
+    await syncToServiceNow(ticket);
+
     res.status(201).json({
       success: true,
       message: 'Tạo phiếu hỗ trợ/báo hỏng thành công!',
@@ -115,6 +129,19 @@ router.put('/:id', protect, async (req, res, next) => {
     if (description !== undefined) ticket.description = description;
 
     await ticket.save();
+
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'UPDATE',
+      resourceName: 'Ticket',
+      resourceId: ticket.id.toString(),
+      details: `Cập nhật phiếu hỗ trợ. Status: ${ticket.status}`
+    });
+
+    // Mock External Sync
+    await syncToJira(ticket);
+    await syncToServiceNow(ticket);
 
     res.json({
       success: true,
@@ -158,6 +185,18 @@ router.put('/:id/assign', protect, authorize('Admin', 'Manager'), async (req, re
       ticket.status = 'In Progress';
     }
     await ticket.save();
+
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'ASSIGN',
+      resourceName: 'Ticket',
+      resourceId: ticket.id.toString(),
+      details: `Phân công xử lý phiếu hỗ trợ cho User ID: ${assignedStaffId}`
+    });
+
+    // Mock External Sync
+    await syncToJira(ticket);
 
     res.json({
       success: true,

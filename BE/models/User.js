@@ -83,7 +83,9 @@ const User = sequelize.define('User', {
     field: 'is_active'
   }
 }, {
-  tableName: 'users'
+  tableName: 'users',
+  timestamps: true,
+  paranoid: true // Enables soft deletes via deletedAt
 });
 
 module.exports = User;

@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const { Op } = require('sequelize');
 const { NetworkLog, Ticket, Alert } = require('../models');
+const { sendEmail, sendSMS } = require('./notifier');
 
 /**
  * Initializes and schedules background cron tasks.
@@ -44,6 +45,7 @@ const startScheduler = () => {
               status: 'Active'
             });
             console.warn(`[Alert Triggered] Latency Outlier! Avg Latency: ${avgLatency.toFixed(1)}ms`);
+            await sendSMS('+84999999999', `CẢNH BÁO: Độ trễ mạng tăng cao (${avgLatency.toFixed(1)}ms).`);
           }
         }
 
@@ -60,6 +62,8 @@ const startScheduler = () => {
               status: 'Active'
             });
             console.error(`[Alert Triggered] Link Down! Avg Packet Loss: ${avgPacketLoss.toFixed(2)}%`);
+            await sendEmail('noc-team@minhtutelecom.vn', 'CẢNH BÁO KHẨN CẤP: Link Down', `Hệ thống phát hiện Packet Loss tăng đột biến: ${avgPacketLoss.toFixed(2)}%. Khả năng đứt cáp.`);
+            await sendSMS('+84999999999', `CẢNH BÁO: Packet Loss tăng vọt (${avgPacketLoss.toFixed(2)}%). Xem email chi tiết.`);
           }
         }
       }
@@ -85,6 +89,7 @@ const startScheduler = () => {
             status: 'Active'
           });
           console.error(`[Alert Triggered] High Outages! Critical Open Tickets: ${criticalOpenTickets}`);
+          await sendEmail('noc-manager@minhtutelecom.vn', 'BÁO ĐỘNG: Số lượng sự cố nghiêm trọng tăng cao', `Hệ thống ghi nhận ${criticalOpenTickets} ticket Critical chưa xử lý. Hãy phân công ngay.`);
         }
       }
 

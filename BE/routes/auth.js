@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { User } = require('../models');
+const { authenticateLDAP } = require('../services/ldapAuth');
 const { protect } = require('../middleware/auth');
 
 /**
@@ -93,39 +94,52 @@ router.post('/register', async (req, res, next) => {
  */
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, useLdap } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Vui lòng nhập đầy đủ email và mật khẩu.'
-      });
+      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp email và mật khẩu.' });
     }
 
-    // Find user by email
-    const user = await User.findOne({ where: { email } });
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Tài khoản hoặc mật khẩu không chính xác.'
-      });
-    }
+    let user;
 
-    // Check if account is locked
-    if (user.isActive === false) {
-      return res.status(403).json({
-        success: false,
-        message: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.'
-      });
-    }
+    if (useLdap) {
+      // Authenticate against Directory Service (Mock)
+      const ldapResult = await authenticateLDAP(email, password);
+      if (!ldapResult.success) {
+        return res.status(401).json({ success: false, message: 'Xác thực LDAP thất bại.' });
+      }
+      // If LDAP user doesn't exist in local DB, create them (Just-in-Time provisioning)
+      user = await User.findOne({ where: { email } });
+      if (!user) {
+        user = await User.create({
+          name: ldapResult.user.name,
+          email: ldapResult.user.email,
+          passwordHash: 'ldap_managed',
+          role: ldapResult.user.role,
+          department: ldapResult.user.department
+        });
+      }
+    } else {
+      // Standard local DB authentication
+      user = await User.findOne({ where: { email } });
+      if (!user) {
+        return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không đúng.' });
+      }
 
-    // Match password hash
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: 'Tài khoản hoặc mật khẩu không chính xác.'
-      });
+      if (user.isActive === false) {
+        return res.status(403).json({
+          success: false,
+          message: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.'
+        });
+      }
+
+      const isMatch = await bcrypt.compare(password, user.passwordHash);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Tài khoản hoặc mật khẩu không chính xác.'
+        });
+      }
     }
 
     // Create JWT Token

@@ -4,6 +4,7 @@ const ServiceTransaction = require('./ServiceTransaction');
 const NetworkLog = require('./NetworkLog');
 const Ticket = require('./Ticket');
 const Alert = require('./Alert');
+const AuditLog = require('./AuditLog');
 
 // User-Ticket association (assigned staff member)
 Ticket.belongsTo(User, { as: 'assignedStaff', foreignKey: 'assignedStaffId' });
@@ -15,5 +16,6 @@ module.exports = {
   ServiceTransaction,
   NetworkLog,
   Ticket,
-  Alert
+  Alert,
+  AuditLog
 };

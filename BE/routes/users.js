@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const { User } = require('../models');
+const { User, AuditLog } = require('../models');
 const { protect, authorize } = require('../middleware/auth');
 
 /**
@@ -93,6 +93,15 @@ router.post('/', protect, authorize('Admin'), async (req, res, next) => {
       isActive: true
     });
 
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'CREATE',
+      resourceName: 'User',
+      resourceId: user.id.toString(),
+      details: `Tạo tài khoản mới: ${email}`
+    });
+
     res.status(201).json({
       success: true,
       user: {
@@ -132,6 +141,15 @@ router.put('/:id/toggle-status', protect, authorize('Admin'), async (req, res, n
 
     targetUser.isActive = !targetUser.isActive;
     await targetUser.save();
+
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'TOGGLE_STATUS',
+      resourceName: 'User',
+      resourceId: targetUser.id.toString(),
+      details: `Thay đổi trạng thái tài khoản thành: ${targetUser.isActive ? 'Active' : 'Locked'}`
+    });
 
     res.json({
       success: true,
@@ -188,6 +206,48 @@ router.put('/:id', protect, authorize('Admin'), async (req, res, next) => {
         phone: targetUser.phone,
         isActive: targetUser.isActive
       }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @route   DELETE /api/users/:id
+ * @desc    Soft delete a user (Admin only)
+ * @access  Private/Admin
+ */
+router.delete('/:id', protect, authorize('Admin'), async (req, res, next) => {
+  try {
+    const targetUserId = parseInt(req.params.id, 10);
+    
+    if (req.user.id === targetUserId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Bạn không thể xóa tài khoản của chính mình!'
+      });
+    }
+
+    const targetUser = await User.findByPk(targetUserId);
+    if (!targetUser) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy người dùng.' });
+    }
+
+    // Soft delete the user (populates deletedAt)
+    await targetUser.destroy();
+
+    // Audit Log
+    await AuditLog.create({
+      userId: req.user.id,
+      action: 'DELETE',
+      resourceName: 'User',
+      resourceId: targetUserId.toString(),
+      details: `Đã xóa mềm (Soft Delete) người dùng: ${targetUser.email}`
+    });
+
+    res.json({
+      success: true,
+      message: 'Đã xóa người dùng thành công (Soft Delete).'
     });
   } catch (error) {
     next(error);
