@@ -313,21 +313,45 @@ export default function Users() {
                       </span>
                     </td>
                     <td style={{ padding: '16px 24px', textAlign: 'center' }}>
-                      <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        backgroundColor: u.isActive ? '#e6fcf5' : '#f1f3f5',
-                        color: u.isActive ? '#12b886' : '#868e96'
-                      }}>
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: u.isActive ? '#12b886' : '#868e96' }}></span>
-                        {u.isActive ? 'ACTIVE' : 'LOCKED'}
-                      </span>
+                      {(() => {
+                        let statusText = 'OFFLINE';
+                        let statusBg = '#f1f3f5';
+                        let statusColor = '#868e96';
+
+                        if (!u.isActive) {
+                          statusText = 'LOCKED';
+                          statusBg = '#ffe3e3';
+                          statusColor = '#fa5252';
+                        } else if (u.lastActiveAt) {
+                          const lastActive = new Date(u.lastActiveAt).getTime();
+                          const now = new Date().getTime();
+                          const diffMinutes = (now - lastActive) / (1000 * 60);
+                          
+                          if (diffMinutes <= 5) {
+                            statusText = 'ONLINE';
+                            statusBg = '#e6fcf5';
+                            statusColor = '#12b886';
+                          }
+                        }
+
+                        return (
+                          <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '4px 12px',
+                            borderRadius: '20px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            backgroundColor: statusBg,
+                            color: statusColor
+                          }}>
+                            <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: statusColor }}></span>
+                            {statusText}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td style={{ padding: '16px 24px', textAlign: 'right' }}>
                       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>

@@ -142,6 +142,10 @@ router.post('/login', async (req, res, next) => {
       }
     }
 
+    // Update last active time for Online status
+    user.lastActiveAt = new Date();
+    await user.save();
+
     // Create JWT Token
     const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '24h'
@@ -181,10 +185,32 @@ router.get('/me', protect, async (req, res, next) => {
       attributes: { exclude: ['passwordHash'] }
     });
 
+    // Update last active time (heartbeat)
+    user.lastActiveAt = new Date();
+    await user.save();
+
     res.json({
       success: true,
       user
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * @route   POST /api/auth/logout
+ * @desc    Logs out user and clears online status
+ * @access  Private
+ */
+router.post('/logout', protect, async (req, res, next) => {
+  try {
+    const user = await User.findByPk(req.user.id);
+    if (user) {
+      user.lastActiveAt = null;
+      await user.save();
+    }
+    res.json({ success: true, message: 'Đăng xuất thành công' });
   } catch (error) {
     next(error);
   }

@@ -23,6 +23,19 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
     };
     checkAuth();
+
+    // Heartbeat: Ping the server every 3 minutes to keep the session alive
+    const intervalId = setInterval(() => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        apiClient.get('/auth/me').catch(() => {
+          // If heartbeat fails (e.g., token expired), don't immediately logout here
+          // Let the axios interceptor handle 401s
+        });
+      }
+    }, 3 * 60 * 1000);
+
+    return () => clearInterval(intervalId);
   }, []);
 
   const login = async (email, password) => {
@@ -41,9 +54,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
+  const logout = async () => {
+    try {
+      await apiClient.post('/auth/logout');
+    } catch (error) {
+      console.error('Logout API failed:', error);
+    } finally {
+      localStorage.removeItem('token');
+      setUser(null);
+    }
   };
 
   if (loading) {

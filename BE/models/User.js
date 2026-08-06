@@ -81,6 +81,11 @@ const User = sequelize.define('User', {
     allowNull: false,
     defaultValue: true,
     field: 'is_active'
+  },
+  lastActiveAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    field: 'last_active_at'
   }
 }, {
   tableName: 'users',
