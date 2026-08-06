@@ -86,8 +86,8 @@ const startServer = async () => {
     await sequelize.authenticate();
     console.log('[Database] Kết nối cơ sở dữ liệu thành công.');
     
-    // Sync schemas (creates files and schemas if they don't exist)
-    await sequelize.sync({ force: false });
+    // Sync schemas (creates files and schemas if they don't exist, alters existing ones)
+    await sequelize.sync({ alter: true });
     console.log('[Database] Đồng bộ hóa các bảng dữ liệu thành công.');
 
     // Start background node-cron worker tasks
